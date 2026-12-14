@@ -2,7 +2,7 @@ const mysql = require("mysql2");
 
 // Create the connection pool
 const pool = mysql.createPool({
-  host: "mysql-87c8ad9-yesaswinipamidi19-4d96.h.aivencloud.com",
+  host: "mysql-1f00b603-yesaswinipamidi19-4d96.j.aivencloud.com",
   port: 13682,
   user: "avnadmin",
   password: process.env.DB_PASSWORD, // We'll set this in Vercel
@@ -18,3 +18,4 @@ const pool = mysql.createPool({
 // Use the promise wrapper for easier async/await if you prefer, 
 // but for your current code, we'll export the standard pool.
 module.exports = pool;
+

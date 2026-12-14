@@ -1,5 +1,19 @@
 const API = "https://college-event-system-h9i6.vercel.app";
 
+async function apiJson(path, options) {
+  const response = await fetch(API + path, options);
+  let data;
+  try {
+    data = await response.json();
+  } catch (_) {
+    throw new Error(`The API returned an invalid response (${response.status}).`);
+  }
+  if (!response.ok) {
+    throw new Error(data.message || `Request failed (${response.status}).`);
+  }
+  return data;
+}
+
 // --- HELPER FUNCTION ---
 async function getStudentIdByRoll(roll) {
   try {
@@ -19,20 +33,19 @@ function addStudent() {
   const roll = document.getElementById("rollNo").value;
   if(!name || !roll) return alert("Please fill all fields");
 
-  fetch(API + "/students", {
+  apiJson("/students", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name, roll_no: roll })
-  }).then(res => res.json()).then(data => {
+  }).then(data => {
     alert(data.message || "Student added successfully");
-  });
+  }).catch(err => alert(err.message));
 }
 
 // ✅ UPDATED: Now collects and sends College Name and Phone Number
 async function registerEvent() {
   const rollNo = document.getElementById("studentId").value; 
   const eventId = document.getElementById("eventSelect").value;
-  
   // New input fields required by your updated backend
   const collegeName = document.getElementById("collegeName").value;
   const phoneNumber = document.getElementById("phoneNumber").value;
@@ -44,24 +57,24 @@ async function registerEvent() {
   const studentId = await getStudentIdByRoll(rollNo);
   if (!studentId) return alert("❌ Roll Number not found. Please create a profile first.");
 
-  fetch(API + "/register", {
+  apiJson("/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ 
       student_id: studentId, 
       event_id: eventId,
+
       college_name: collegeName,
       phone_number: phoneNumber
     })
   })
-  .then(res => res.json())
   .then(data => {
     if(data.message.includes("successful")) {
         alert("✅ " + data.message);
     } else {
         alert("❌ " + data.message);
     }
-  });
+  }).catch(err => alert("❌ " + err.message));
 }
 
 async function editStudent() {
@@ -89,15 +102,15 @@ function addEvent() {
   const description = document.getElementById("eventDesc").value;
   const date = document.getElementById("eventDate").value;
 
-  fetch(API + "/events", {
+  apiJson("/events", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ title, description, event_date: date })
-  }).then(res => res.json()).then(data => {
-    alert("Event Added!");
+  }).then(data => {
+    alert(data.message || "Event added successfully");
     loadEventsForOrganizer();
     loadEventsForCSV();
-  });
+  }).catch(err => alert(err.message));
 }
 
 function deleteEvent() {
@@ -115,8 +128,7 @@ function deleteEvent() {
 
 // --- 3. DROPDOWN LOADERS ---
 function loadEventsForStudents() {
-  fetch(API + "/events")
-    .then(res => res.json())
+  apiJson("/events")
     .then(events => {
       const select = document.getElementById("eventSelect");
       if (!select) return;
@@ -124,12 +136,17 @@ function loadEventsForStudents() {
       events.forEach(e => {
         select.innerHTML += `<option value="${e.event_id}">${e.title}</option>`;
       });
+    })
+    .catch(err => {
+      const select = document.getElementById("eventSelect");
+      if (select) select.innerHTML = `<option value="">Events unavailable</option>`;
+      console.error("Unable to load events:", err);
+      alert("Could not load events: " + err.message);
     });
 }
 
 function loadEventsForOrganizer() {
-  fetch(API + "/events")
-    .then(res => res.json())
+  apiJson("/events")
     .then(events => {
       const select = document.getElementById("deleteEventSelect");
       if (!select) return;
@@ -137,12 +154,16 @@ function loadEventsForOrganizer() {
       events.forEach(e => {
         select.innerHTML += `<option value="${e.event_id}">${e.title}</option>`;
       });
+    })
+    .catch(err => {
+      const select = document.getElementById("deleteEventSelect");
+      if (select) select.innerHTML = `<option value="">Events unavailable</option>`;
+      console.error("Unable to load events:", err);
     });
 }
 
 function loadEventsForCSV() {
-  fetch(API + "/events")
-    .then(res => res.json())
+  apiJson("/events")
     .then(events => {
       const select = document.getElementById("csvEventSelect");
       if (!select) return;
@@ -150,6 +171,11 @@ function loadEventsForCSV() {
       events.forEach(e => {
         select.innerHTML += `<option value="${e.event_id}">${e.title}</option>`;
       });
+    })
+    .catch(err => {
+      const select = document.getElementById("csvEventSelect");
+      if (select) select.innerHTML = `<option value="">Events unavailable</option>`;
+      console.error("Unable to load events:", err);
     });
 }
 

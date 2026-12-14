@@ -10,6 +10,14 @@ const app = express();
 app.use(cors());
 app.use(bodyParser.json());
 
+// Keep database failures useful in server logs and return a message even for
+// connection errors, which do not have MySQL's `sqlMessage` field.
+function databaseError(label, err) {
+  console.error(`${label}:`, err);
+  const detail = err.sqlMessage || err.message || err.code || "Unknown database error";
+  return { message: `${label}: ${detail}` };
+}
+
 app.get("/", (req, res) => {
   res.send("College Event System Backend Running");
 });
@@ -45,13 +53,7 @@ app.post("/students", (req, res) => {
     [name, roll_no],
     (err, result) => {
       if (err) {
-        // This prints the real error in your VS Code terminal (look there!)
-        console.error("DEBUGGING DATABASE ERROR:", err); 
-        
-        // This makes the browser alert tell you the EXACT reason
-        return res.status(500).json({ 
-          message: "Database Error: " + err.sqlMessage 
-        });
+        return res.status(500).json(databaseError("Database error adding student", err));
       }
       res.json({ message: "Student added successfully" });
     }
@@ -104,7 +106,7 @@ app.post("/events", (req, res) => {
     "INSERT INTO events (title, description, event_date) VALUES (?, ?, ?)",
     [title, description, event_date],
     err => {
-      if (err) return res.status(500).json({ message: "Failed to add event" });
+      if (err) return res.status(500).json(databaseError("Failed to add event", err));
       res.json({ message: "Event added successfully" });
     }
   );
@@ -113,7 +115,7 @@ app.post("/events", (req, res) => {
 // View Events
 app.get("/events", (req, res) => {
   db.query("SELECT * FROM events", (err, result) => {
-    if (err) return res.status(500).json({ message: "Failed to fetch events" });
+    if (err) return res.status(500).json(databaseError("Failed to fetch events", err));
     res.json(result);
   });
 });
@@ -169,8 +171,7 @@ app.post("/register", (req, res) => {
     [student_id, event_id, college_name, phone_number],
     err => {
       if (err) {
-        console.error("Registration Error:", err);
-        return res.status(500).json({ message: "Registration failed" });
+        return res.status(500).json(databaseError("Registration failed", err));
       }
       res.json({ message: "Registration successful" });
     }

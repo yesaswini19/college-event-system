@@ -23,6 +23,7 @@ A professional, full-stack web application designed to streamline the process of
 - **Cloud Database Persistence**: Data is stored in a remote MySQL instance, ensuring it is never lost when the app restarts.
 - **Responsive Design**: Fully functional on both desktop and mobile devices.
 
+
 ## 🌐 Architecture Overview
 The application follows a **Decoupled Architecture**:
 1. The **Frontend** is deployed on Vercel and communicates with the server via the Fetch API.

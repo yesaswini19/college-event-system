@@ -1,21 +1,36 @@
 const mysql = require("mysql2");
 
-// Create the connection pool
+const requiredEnv = ["DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME"];
+const missingEnv = requiredEnv.filter(
+  name => !process.env[name] || !process.env[name].trim()
+);
+
+if (missingEnv.length > 0) {
+  throw new Error(
+    `Missing required database environment variables: ${missingEnv.join(", ")}`
+  );
+}
+
+const port = Number(process.env.DB_PORT);
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error("DB_PORT must be an integer between 1 and 65535");
+}
+
 const pool = mysql.createPool({
-  host: "mysql-1f00b603-yesaswinipamidi19-4d96.j.aivencloud.com",
-  port: 13682,
-  user: "avnadmin",
-  password: process.env.DB_PASSWORD, // We'll set this in Vercel
-  database: "defaultdb",
+  host: process.env.DB_HOST,
+  port,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
   ssl: {
-    rejectUnauthorized: false, // Required for Aiven's "REQUIRED" SSL mode
+    minVersion: "TLSv1.2",
+    rejectUnauthorized: true,
+    verifyIdentity: true,
   },
   waitForConnections: true,
-  connectionLimit: 10,       // Keeps you safe under Aiven's free limit
+  connectionLimit: 10,
   queueLimit: 0,
 });
 
-// Use the promise wrapper for easier async/await if you prefer, 
-// but for your current code, we'll export the standard pool.
 module.exports = pool;
 
